@@ -1,0 +1,15 @@
+/**:
+  ros__parameters:
+    robot_base_frame: base_link
+    costmap_topic: /global_costmap/costmap
+    costmap_updates_topic: /global_costmap/costmap_updates
+    visualize: true
+    planner_frequency: 0.33
+    progress_timeout: 30.0
+    transform_tolerance: 0.5
+    
+    # --- Frontier Tuning ---
+    min_frontier_size: 1.0      # Increased from 0.90. Ignores small broken patches of gray space near the net.
+    potential_scale: 6.0         # Increased from 3.0. (Distance penalty) Heavily forces the rover to finish the immediate area before crossing the room.
+    gain_scale: 0.5              # Decreased from 1.0. (Size reward) Stops the rover from being tempted by the huge gray void behind the net.
+    orientation_scale: 1.5       # Kept the same

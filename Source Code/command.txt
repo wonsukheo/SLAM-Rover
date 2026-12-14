@@ -1,0 +1,128 @@
+[term1]
+ros2 run joy joy_node    
+
+[term2]
+ros2 launch rplidar_ros rplidar.launch.py
+
+[term3]
+python3 rover_master_node.py
+
+[term4]
+ros2 run tf2_ros static_transform_publisher --x 0.03 --y 0.0 --z 0.18 --yaw 0 --pitch 0 --roll 0 --frame-id base_link --child-frame-id laser
+
+[term5]
+ros2 launch slam_toolbox online_sync_launch.py slam_params_file:=/home/lidarrover/mapper_params.yaml
+
+[term nav2]
+ros2 launch nav2_bringup navigation_launch.py use_sim_time:=false params_file:=/home/lidarrover/nav2_params.yaml
+
+[term foxglove]
+ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=8765
+
+[nav2.param]
+/opt/ros/jazzy/share/nav2_bringup/params/nav2_params.yaml
+************************************************************
+source ~/ros2_ws/install/setup.bash
+ros2 launch rover_bringup full_rover.launch.py
+
+ros2 launch rosbridge_server rosbridge_websocket_launch.xml
+
+colcon build --packages-select rover_bringup --symlink-install
+
+cd ~/rover_gui
+python3 -m http.server 8080
+
+http://192.168.1.198:8080
+
+************************************************************
+
+**************************************************************
+ROS2 COMMANDS
+**************************************************************
+ros2 topic list
+
+ros2 service call /navigate_to_pose/_action/cancel_goal action_msgs/srv/CancelGoal "{goal_info: {goal_id: {uuid: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}}"
+
+[term checking parameter angular]
+ros2 run tf2_ros tf2_echo odom base_link
+
+ros2 topic pub -r 10 --times 37 /cmd_vel_nav geometry_msgs/msg/Twist "{angular: {z: 1.5}}"
+ros2 topic echo /odom --field pose.pose.orientation
+
+ros2 topic pub -r 10 --times 45 /cmd_vel_nav geometry_msgs/msg/Twist "{linear: {x: 0.2}}"
+ros2 topic echo --once /odom
+
+[copy yaml to home dir]
+cp /opt/ros/jazzy/share/nav2_bringup/params/nav2_params.yaml ~/nav2_params.yaml
+[open and edit]
+nano ~/nav2_params.yaml
+
+[run teleop]
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args --remap cmd_vel:=cmd_vel_nav
+
+[turn off]
+shutdown -h now
+
+***save image***
+[term6]
+ros2 run nav2_map_server map_saver_cli -f ~/demomap --fmt png
+
+ros2 service call /slam_toolbox/save_map slam_toolbox/srv/SaveMap "{name: {data: '/home/lidarrover/demomap'}}"
+
+ls -lh ~/demomap.*
+
+******************
+test cmd_vel
+*******************
+[term1] 
+ros2 topic echo /odom --field twist.twist.angular.z
+while true; do ros2 topic echo /odom --field twist.twist.angular.z --once; sleep 5; done
+
+[term2]
+ros2 topic pub -r 0.2 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: -0.2}}"	
+
+[scp]
+scp lidarrover@192.168.1.198:/home/lidarrover/nav2_params.yaml C:\Users\brian\Desktop\
+
+**************************************************************
+AFTER REIMAGING
+**************************************************************
+1. Config ssh
+[term1]
+ssh-keygen -R 192.168.1.198
+
+[term2, do not ask pw]
+# Generate an SSH key if you don't already have one (press Enter for defaults)
+ssh-keygen -t ed25519
+
+# Copy your public key to the Raspberry Pi
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh username@raspberrypi.local "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+
+[raspi term, bypass sudo pw]
+echo "$USER ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/$USER
+
+2. Once these two lines run, executing sudo apt update allows apt to read the new ROS 2 server and download packages like ros-jazzy-ros-base.
+[term1]
+sudo apt update && sudo apt install curl gnupg lsb-release -y
+sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+
+3.Install ROS 2 Base & Developer Tools
+sudo apt update && sudo apt upgrade -y
+sudo apt install ros-jazzy-ros-base ros-dev-tools -y
+
+# Automatically source ROS 2 on every new terminal session
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+source ~/.bashrc
+
+4.install ros2 lib
+sudo apt install -y \
+  ros-jazzy-joy \
+  ros-jazzy-teleop-twist-joy \
+  ros-jazzy-slam-toolbox \
+  ros-jazzy-navigation2 \
+  ros-jazzy-nav2-bringup \
+  ros-jazzy-rplidar-ros
+
+# Add your user to the dialout group to access USB serial ports without root
+sudo usermod -aG dialout $USER
