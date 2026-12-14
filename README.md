@@ -6,7 +6,7 @@ A **self-pitched** UTA Computer Engineering Senior Design capstone project (Summ
 
 ## Autonomous Exploration Demo
 
-**[Watch Demo Video: Autonomous Exploration of Room 208 (YouTube)](https://youtu.be/w4Crt8Erx0s)**
+**[Watch Demo Video: Autonomous Exploration of Room 208 (YouTube)(./rover_standing_pic.jpg)](https://youtu.be/w4Crt8Erx0s)**
 
 With all hardware and sensors integrated, the rover autonomously explored Room 208 from start to finish—avoiding obstacles and clearing every frontier to generate a complete, drift-free 2D occupancy grid map.
 
